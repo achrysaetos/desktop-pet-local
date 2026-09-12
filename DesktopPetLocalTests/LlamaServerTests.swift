@@ -47,6 +47,10 @@ private final class FakeProcess: LaunchedProcess, @unchecked Sendable {
         self.isRunning = isRunning
     }
 
+    func simulateExit() {
+        isRunning = false
+    }
+
     func terminate() {
         terminateCount += 1
         isRunning = false
@@ -278,6 +282,43 @@ private func configuration(executable: URL, pidFile: URL) -> LlamaServer.Configu
     #expect(states.first == .ready(baseURL: baseURL, contextLength: 8192))
 }
 
+@Test func postReadyExitMovesToFailed() async throws {
+    let executable = try executableFile()
+    let pidFile = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pid")
+    defer {
+        try? FileManager.default.removeItem(at: executable)
+        try? FileManager.default.removeItem(at: pidFile)
+    }
+    let process = FakeProcess()
+    let server = LlamaServer(
+        configuration: configuration(executable: executable, pidFile: pidFile),
+        launcher: FakeLauncher(process: process, recorder: LaunchRecorder()),
+        health: FakeHealth(ready: true),
+        ports: FakePorts(results: [.success(18080)])
+    )
+    _ = try await server.ensureRunning(model: installedModel())
+    #expect(FileManager.default.fileExists(atPath: pidFile.path))
+
+    process.simulateExit()
+
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    var finalState: LlamaServerState?
+    while ContinuousClock.now < deadline {
+        for await state in await server.stateStream() {
+            finalState = state
+            break
+        }
+        if case .failed? = finalState { break }
+        try? await Task.sleep(for: .milliseconds(50))
+    }
+    guard case .failed(let message)? = finalState else {
+        Issue.record("expected failed state, got \(String(describing: finalState))")
+        return
+    }
+    #expect(message.contains("exited"))
+    #expect(!FileManager.default.fileExists(atPath: pidFile.path))
+}
+
 @Test func serverFailsWhenProcessExits() async throws {
     let executable = try executableFile()
     let pidFile = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pid")
@@ -353,10 +394,14 @@ private func configuration(executable: URL, pidFile: URL) -> LlamaServer.Configu
     )
     _ = try await server.ensureRunning(model: installedModel())
     await server.stop()
+    try? await Task.sleep(for: .milliseconds(700))
 
     #expect(process.terminateCount == 1)
     #expect(process.forceKillCount == 0)
     #expect(!FileManager.default.fileExists(atPath: pidFile.path))
+    var finalState: LlamaServerState?
+    for await state in await server.stateStream() { finalState = state; break }
+    #expect(finalState == .stopped)
 }
 
 @Test func stopForceKillsAStubbornProcess() async throws {

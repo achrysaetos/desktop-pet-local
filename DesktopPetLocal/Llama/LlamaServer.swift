@@ -201,6 +201,7 @@ actor LlamaServer: ServerRunning {
                             ?? model.entry.contextLength
                         try await throwIfSuperseded(generation, launched: launched)
                         setState(.ready(baseURL: baseURL, contextLength: context))
+                        beginExitMonitoring(launched, generation: generation)
                         return baseURL
                     }
                     do {
@@ -292,6 +293,25 @@ actor LlamaServer: ServerRunning {
                 await self?.appendLog(line)
             }
         }
+    }
+
+    private func beginExitMonitoring(_ launched: any LaunchedProcess, generation: UInt64) {
+        Task { [weak self] in
+            while launched.isRunning {
+                try? await Task.sleep(for: .milliseconds(500))
+                if Task.isCancelled { return }
+            }
+            await self?.processDidExit(launched, generation: generation)
+        }
+    }
+
+    private func processDidExit(_ launched: any LaunchedProcess, generation: UInt64) {
+        guard generation == runGeneration, process === launched else { return }
+        let tail = logTail.suffix(4).joined(separator: " | ")
+        process = nil
+        currentModelID = nil
+        pidFile.remove()
+        setState(.failed(tail.isEmpty ? "llama-server exited." : "llama-server exited: \(tail)"))
     }
 
     private func appendLog(_ line: String) {

@@ -1,6 +1,7 @@
 # Desktop Pet Local Smoke Checklist
 
-Run after `scripts/check-local` and `./scripts/fetch-llama.sh`.
+Run `./scripts/fetch-llama.sh` before `./scripts/check-local` (the Copy Llama
+Runtime phase always runs).
 
 1. Launch DesktopPetLocal from Xcode with no models installed. The character
    appears; the chat panel offers "Choose a Model…"; no server process starts.
@@ -12,10 +13,11 @@ Run after `scripts/check-local` and `./scripts/fetch-llama.sh`.
    character. Send a message. Tokens stream; the reply bubble updates; the pet
    switches to the working mode and reacts when the turn completes.
 5. Press Stop mid-reply. The partial reply remains and the composer re-enables.
-6. Kill the llama-server process from Activity Monitor. Status shows failed;
-   Restart Server recovers without relaunching the app.
-7. Create a second conversation, switch between conversations via Chat ▸
-   Recent, and delete one. Relaunch the app and confirm history persists.
+6. Kill the llama-server process from Activity Monitor. Status shows failed
+   within ~1 second; Restart Server recovers without relaunching the app.
+7. Create a second conversation; the recent conversations appear directly
+   under the Chat submenu. Switch between and delete one. Relaunch the app and
+   confirm history persists.
 8. Toggle Click Through; confirm the character stops accepting clicks and the
    status item still works. Toggle Pause Animations and Reduce Motion.
 9. Quit the app. Confirm no llama-server process remains (`pgrep -fl llama-server`).

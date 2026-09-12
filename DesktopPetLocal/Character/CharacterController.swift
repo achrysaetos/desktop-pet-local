@@ -18,7 +18,12 @@ enum LocalCharacterRenderPolicy {
 final class CharacterController: NSObject {
     var onOpenConversation: (() -> Void)?
     var onRequestMenu: ((NSEvent, NSView) -> Void)?
-    var onCharacterFrameChanged: ((NSRect, NSRect) -> Void)?
+    var onCharacterFrameChanged: ((NSRect, NSRect) -> Void)? {
+        didSet {
+            guard !disposed else { return }
+            notifyFrameChanged()
+        }
+    }
 
     private let chat: ChatSession
     private let preferencesStore: any CharacterPreferencesStoring
