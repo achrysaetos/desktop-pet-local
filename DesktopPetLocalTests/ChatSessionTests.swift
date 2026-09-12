@@ -160,13 +160,16 @@ private func makeSession(
     server: any ServerRunning = ScriptedServer(),
     store: InMemoryStore = InMemoryStore(),
     preferences: InMemoryPreferences = InMemoryPreferences(),
-    contextLength: Int = 8192
+    contextLength: Int = 8192,
+    preselectModel: Bool = true
 ) throws -> ChatSession {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let modelStore = try ModelStore(modelsDirectory: directory)
     let entry = catalogEntry(contextLength: contextLength)
     try Data(repeating: 0, count: 1).write(to: modelStore.fileURL(for: entry))
-    preferences.value.selectedModelID = entry.id
+    if preselectModel {
+        preferences.value.selectedModelID = entry.id
+    }
     return ChatSession(
         engine: engine,
         server: server,
@@ -472,4 +475,13 @@ private func waitUntil(
         ChatSession.visibleReply(from: "<think>reasoning<", fallbackToRaw: true)
             == "reasoning<"
     )
+}
+
+@MainActor
+@Test func loadSelectsFirstInstalledModelWhenNoneSelected() async throws {
+    let preferences = InMemoryPreferences()
+    let session = try makeSession(preferences: preferences, preselectModel: false)
+    await session.load()
+    #expect(session.selectedModelID == "test-model")
+    #expect(preferences.value.selectedModelID == "test-model")
 }

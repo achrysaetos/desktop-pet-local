@@ -77,6 +77,11 @@ final class ChatSession: ObservableObject {
         preferences = preferencesStore.load()
         keepsLatestReplyVisible = preferences.keepsLatestReplyVisible
         selectedModelID = preferences.selectedModelID
+        if selectedModelID == nil,
+           let installed = catalog.first(where: { modelStore.isInstalled($0) }) {
+            selectedModelID = installed.id
+            preferences.selectedModelID = installed.id
+        }
 
         let stored = (try? store.loadAll()) ?? []
         conversations = stored.map(Self.summary)
