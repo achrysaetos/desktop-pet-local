@@ -187,6 +187,34 @@ final class ChatSession: ObservableObject {
         updatePresentation()
     }
 
+    func restartServer() {
+        Task { [weak self] in
+            guard let self else { return }
+            await self.server.stop()
+            await self.startServerIfPossible()
+            self.updatePresentation()
+        }
+    }
+
+    func stopServer() {
+        Task { [weak self] in
+            guard let self else { return }
+            await self.server.stop()
+            self.serverBaseURL = nil
+            self.availability = self.selectedModelID == nil
+                ? .needsModel
+                : .failed("Server stopped.")
+            self.updatePresentation()
+        }
+    }
+
+    func shutdown() async {
+        streamTask?.cancel()
+        streamTask = nil
+        serverObservationTask?.cancel()
+        await server.stop()
+    }
+
     private func submit(_ text: String) async {
         isSubmitting = true
         defer { isSubmitting = false }
