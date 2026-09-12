@@ -44,10 +44,12 @@ final class ChatPanelController: NSObject {
     private var anchorCharacterFrame: NSRect?
     private var anchorVisibleFrame: NSRect?
     private var currentSide: CharacterConversationSide = .above
+    private var refitScheduled = false
     private var cancellables: Set<AnyCancellable> = []
     private var disposed = false
 
     var isVisible: Bool { panel.isVisible }
+
 
     init(
         session: ChatSession,
@@ -64,12 +66,12 @@ final class ChatPanelController: NSObject {
 
         session.$presentation
             .sink { [weak self] _ in
-                self?.refitAndPosition()
+                self?.scheduleRefit()
             }
             .store(in: &cancellables)
         session.$conversation
             .sink { [weak self] _ in
-                self?.refitAndPosition()
+                self?.scheduleRefit()
             }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
@@ -107,8 +109,17 @@ final class ChatPanelController: NSObject {
         hostingController = nil
     }
 
-    private func handleFocusLoss() {
-        if session.keepsLatestReplyVisible {
+    private func scheduleRefit() {
+        guard !disposed, !refitScheduled else { return }
+        refitScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.refitScheduled = false
+            self.refitAndPosition()
+        }
+    }
+
+    private func handleFocusLoss() {        if session.keepsLatestReplyVisible {
             return
         }
         collapse()
