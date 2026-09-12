@@ -149,10 +149,8 @@ final class ChatPanelController: NSObject {
     private func fallbackCharacterFrame() -> NSRect? {
         guard let visibleFrame = NSScreen.main?.visibleFrame else { return nil }
         return NSRect(
-            x: visibleFrame.midX,
-            y: visibleFrame.midY,
-            width: 220,
-            height: 352
+            origin: NSPoint(x: visibleFrame.midX, y: visibleFrame.midY),
+            size: CharacterScale.medium.windowSize
         )
     }
 }

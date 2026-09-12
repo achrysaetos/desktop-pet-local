@@ -66,7 +66,7 @@ struct ChatView: View {
                     .lineLimit(1...5)
                     .onSubmit(send)
                     .disabled(!session.canSend)
-                if session.isStreaming {
+                if session.presentation.phase == .working || session.presentation.phase == .streaming {
                     Button("Stop") { session.stop() }
                 } else {
                     Button("Send", action: send)
