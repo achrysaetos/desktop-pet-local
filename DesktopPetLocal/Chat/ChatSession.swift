@@ -126,6 +126,8 @@ final class ChatSession: ObservableObject {
 
     func newConversation() {
         guard streamTask == nil else { return }
+        lastError = nil
+        lastTurnFailed = false
         conversation = Conversation()
         persist()
         updatePresentation()
@@ -135,6 +137,8 @@ final class ChatSession: ObservableObject {
         guard streamTask == nil,
               let selected = (try? store.loadAll())?.first(where: { $0.id == id })
         else { return }
+        lastError = nil
+        lastTurnFailed = false
         conversation = selected
         preferences.selectedConversationID = id
         preferencesStore.save(preferences)
@@ -159,6 +163,8 @@ final class ChatSession: ObservableObject {
 
     func selectModel(id: String) {
         guard streamTask == nil else { return }
+        lastError = nil
+        lastTurnFailed = false
         preferences.selectedModelID = id
         selectedModelID = id
         preferencesStore.save(preferences)
@@ -190,6 +196,8 @@ final class ChatSession: ObservableObject {
     }
 
     func restartServer() {
+        lastError = nil
+        lastTurnFailed = false
         Task { [weak self] in
             guard let self else { return }
             await self.server.stop()

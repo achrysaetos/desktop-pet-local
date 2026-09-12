@@ -243,6 +243,31 @@ private func waitUntil(
 }
 
 @MainActor
+@Test func switchingConversationClearsFailedPresentation() async throws {
+    struct EngineFailure: Error {}
+    let engine = ScriptedEngine(events: [.delta("partial")], failure: EngineFailure())
+    let store = InMemoryStore()
+    let session = try makeSession(engine: engine, store: store)
+    await session.load()
+    session.composerText = "Hi"
+    await session.send()
+    #expect(session.presentation.phase == .failed)
+
+    let second = Conversation(
+        title: "Second",
+        messages: [ChatMessage(role: .user, text: "Other thread")]
+    )
+    store.conversations.append(second)
+
+    session.selectConversation(id: second.id)
+
+    #expect(session.conversation.id == second.id)
+    #expect(session.presentation.phase == .ready)
+    #expect(session.lastError == nil)
+    #expect(store.conversations.first { $0.id == second.id }?.messages == second.messages)
+}
+
+@MainActor
 @Test func retryAfterFailureReturnsToWorkingThenReady() async throws {
     struct EngineFailure: Error {}
     let engine = MutableScriptEngine(events: [.delta("partial")], failure: EngineFailure())
