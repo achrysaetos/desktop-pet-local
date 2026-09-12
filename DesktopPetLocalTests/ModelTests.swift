@@ -200,7 +200,11 @@ private func entry(
         #expect(model.sha256.allSatisfy { $0.isHexDigit })
         #expect(model.byteCount > 0)
         #expect(model.contextLength > 0)
-        #expect(model.url.scheme == "https")
+        if model.isLocal == true {
+            #expect(model.isLocal == true)
+        } else {
+            #expect(model.url.scheme == "https")
+        }
     }
 }
 

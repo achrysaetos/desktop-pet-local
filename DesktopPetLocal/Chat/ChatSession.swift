@@ -304,7 +304,7 @@ final class ChatSession: ObservableObject {
                     }
                     text += delta
                     if let index = conversation.messages.lastIndex(where: { $0.id == assistantID }) {
-                        conversation.messages[index].text = text
+                        conversation.messages[index].text = Self.visibleReply(from: text)
                     }
                 case .completed:
                     break
@@ -319,8 +319,31 @@ final class ChatSession: ObservableObject {
             lastError = error.localizedDescription
             lastTurnFailed = true
         }
+        if started,
+           let index = conversation.messages.lastIndex(where: { $0.id == assistantID }),
+           conversation.messages[index].text.isEmpty {
+            conversation.messages[index].text = Self.visibleReply(
+                from: text,
+                fallbackToRaw: true
+            )
+        }
         conversation.updatedAt = Date()
         persist()
+    }
+
+    nonisolated static let thinkingOpenTag = "<think>"
+    nonisolated static let thinkingCloseTag = "</" + "think>"
+
+    nonisolated static func visibleReply(from raw: String, fallbackToRaw: Bool = false) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix(thinkingOpenTag) else { return raw }
+        guard let range = trimmed.range(of: thinkingCloseTag) else {
+            return fallbackToRaw
+                ? trimmed.replacingOccurrences(of: thinkingOpenTag, with: "")
+                : ""
+        }
+        return String(trimmed[range.upperBound...])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func finalizeAssistant(id: UUID, failed: Bool) {

@@ -454,3 +454,22 @@ private func waitUntil(
     let freshStore = UserDefaultsAppPreferencesStore(defaults: defaults)
     #expect(freshStore.load().keepsLatestReplyVisible == true)
 }
+
+@Test func visibleReplyStripsClosedThinkingBlock() {
+    #expect(ChatSession.visibleReply(from: "<think>\n\n</think>\n\nHello!") == "Hello!")
+}
+
+@Test func visibleReplyHidesUnclosedThinkingWhileStreaming() {
+    #expect(ChatSession.visibleReply(from: "<think>still reasoning") == "")
+}
+
+@Test func visibleReplyLeavesPlainTextAlone() {
+    #expect(ChatSession.visibleReply(from: "Hello there") == "Hello there")
+}
+
+@Test func visibleReplyFallsBackToRawWhenThinkingNeverCloses() {
+    #expect(
+        ChatSession.visibleReply(from: "<think>reasoning<", fallbackToRaw: true)
+            == "reasoning<"
+    )
+}

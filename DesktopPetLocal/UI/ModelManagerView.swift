@@ -86,6 +86,10 @@ struct ModelManagerView: View {
         case .idle where installed:
             Button("Use") { onUse(entry) }
             Button("Delete") { model.delete(entry) }
+        case .idle where entry.isLocal == true:
+            Text("Local model")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         case .idle:
             Button("Download") { model.download(entry) }
         }

@@ -9,6 +9,29 @@ struct ModelCatalogEntry: Identifiable, Codable, Equatable, Sendable {
     let byteCount: Int64
     let contextLength: Int
     let minimumMemoryGB: Int
+    let isLocal: Bool?
+
+    init(
+        id: String,
+        displayName: String,
+        fileName: String,
+        url: URL,
+        sha256: String,
+        byteCount: Int64,
+        contextLength: Int,
+        minimumMemoryGB: Int,
+        isLocal: Bool? = nil
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.fileName = fileName
+        self.url = url
+        self.sha256 = sha256
+        self.byteCount = byteCount
+        self.contextLength = contextLength
+        self.minimumMemoryGB = minimumMemoryGB
+        self.isLocal = isLocal
+    }
 }
 
 enum ModelCatalogError: Error, Equatable {

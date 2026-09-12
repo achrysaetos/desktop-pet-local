@@ -18,5 +18,16 @@
     "byteCount": 2104932768,
     "contextLength": 8192,
     "minimumMemoryGB": 6
+  },
+  {
+    "id": "qwen3.5-abliterated-4b",
+    "displayName": "Qwen3.5 4B Abliterated (local)",
+    "fileName": "qwen3.5-abliterated-4b.gguf",
+    "url": "https://ollama.com/huihui_ai/qwen3.5-abliterated",
+    "sha256": "0016fb55ad2fd65ebd0c1c25c1c73a2d6c09ed1f74704c0a3daf546da6ed7a70",
+    "byteCount": 2647611584,
+    "contextLength": 8192,
+    "minimumMemoryGB": 8,
+    "isLocal": true
   }
 ]
