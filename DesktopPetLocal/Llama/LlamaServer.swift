@@ -100,6 +100,7 @@ actor LlamaServer: ServerRunning {
 
     private var process: (any LaunchedProcess)?
     private var currentModelID: String?
+    private var runGeneration: UInt64 = 0
     private var state: LlamaServerState = .stopped
     private var continuations: [UUID: AsyncStream<LlamaServerState>.Continuation] = [:]
     private var logTail: [String] = []
@@ -139,12 +140,16 @@ actor LlamaServer: ServerRunning {
 
     @discardableResult
     func ensureRunning(model: InstalledModel) async throws -> URL {
-        if case .ready(let baseURL, _) = state, currentModelID == model.id {
+        if case .ready(let baseURL, _) = state,
+           currentModelID == model.id,
+           process?.isRunning == true {
             return baseURL
         }
         if process != nil || state != .stopped {
             await stop()
         }
+        runGeneration &+= 1
+        let generation = runGeneration
         setState(.starting)
         pidFile.terminateOrphan(ifExecutableIs: configuration.executableURL)
 
@@ -189,22 +194,33 @@ actor LlamaServer: ServerRunning {
                         exited = true
                         break
                     }
-                    if await health.isReady(at: baseURL) {
+                    let isReady = await health.isReady(at: baseURL)
+                    try await throwIfSuperseded(generation, launched: launched)
+                    if isReady {
                         let context = await health.contextLength(at: baseURL)
                             ?? model.entry.contextLength
+                        try await throwIfSuperseded(generation, launched: launched)
                         setState(.ready(baseURL: baseURL, contextLength: context))
                         return baseURL
                     }
-                    try? await Task.sleep(for: configuration.pollInterval)
+                    do {
+                        try await Task.sleep(for: configuration.pollInterval)
+                    } catch {
+                        await terminateWithGrace(launched)
+                        cleanUpIfCurrent(launched)
+                        throw error
+                    }
                 }
                 if !exited {
                     lastError = "llama-server did not become ready in time."
                 }
-                launched.terminate()
-                _ = await launched.waitForExit()
-                process = nil
-                currentModelID = nil
-                pidFile.remove()
+                await terminateWithGrace(launched)
+                cleanUpIfCurrent(launched)
+                try await throwIfSuperseded(generation, launched: launched)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as LlamaServerError {
+                throw error
             } catch {
                 lastError = error.localizedDescription
             }
@@ -214,30 +230,56 @@ actor LlamaServer: ServerRunning {
     }
 
     func stop() async {
+        runGeneration &+= 1
+        let generation = runGeneration
         setState(.stopping)
         if let process {
-            process.terminate()
-            let grace = configuration.terminationGrace
-            let exited = await withTaskGroup(of: Bool.self) { group in
-                group.addTask {
-                    _ = await process.waitForExit()
-                    return true
-                }
-                group.addTask {
-                    try? await Task.sleep(for: grace)
-                    return false
-                }
-                let first = await group.next() ?? false
-                group.cancelAll()
-                return first
-            }
-            if !exited { process.forceKill() }
+            await terminateWithGrace(process)
         }
+        guard generation == runGeneration else { return }
         process = nil
         currentModelID = nil
         logTail.removeAll()
         pidFile.remove()
         setState(.stopped)
+    }
+
+    private func terminateWithGrace(_ process: any LaunchedProcess) async {
+        guard process.isRunning else {
+            _ = await process.waitForExit()
+            return
+        }
+        process.terminate()
+        let graceDeadline = ContinuousClock.now.advanced(by: configuration.terminationGrace)
+        while process.isRunning, ContinuousClock.now < graceDeadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        if process.isRunning {
+            process.forceKill()
+            let killDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+            while process.isRunning, ContinuousClock.now < killDeadline {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+        _ = await process.waitForExit()
+    }
+
+    private func throwIfSuperseded(
+        _ generation: UInt64,
+        launched: any LaunchedProcess
+    ) async throws {
+        guard generation != runGeneration else { return }
+        await terminateWithGrace(launched)
+        cleanUpIfCurrent(launched)
+        if Task.isCancelled { throw CancellationError() }
+        throw LlamaServerError.launchFailed("Superseded by a newer server operation.")
+    }
+
+    private func cleanUpIfCurrent(_ launched: any LaunchedProcess) {
+        guard process === launched else { return }
+        process = nil
+        currentModelID = nil
+        pidFile.remove()
     }
 
     private func observe(_ lines: AsyncStream<String>) {
