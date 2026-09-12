@@ -29,6 +29,9 @@ final class LocalPetAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else {
+            return
+        }
         do {
             let preferencesStore = UserDefaultsAppPreferencesStore()
             let catalog = try ModelCatalog.load()
