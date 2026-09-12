@@ -21,3 +21,22 @@ Runtime phase always runs).
 8. Toggle Click Through; confirm the character stops accepting clicks and the
    status item still works. Toggle Pause Animations and Reduce Motion.
 9. Quit the app. Confirm no llama-server process remains (`pgrep -fl llama-server`).
+
+## Automated live integration test
+
+With the vendored runtime and a local model installed, this drives the real
+stack (bundled llama-server, real model, `ChatSession`) through two exchanges
+and asserts persistence, thinking-stripping, and clean shutdown:
+
+```sh
+launchctl setenv DESKTOPPET_LIVE_MODEL_TESTS 1
+xcodebuild test -project DesktopPet.xcodeproj -scheme DesktopPetLocal \
+  -destination 'platform=macOS' -derivedDataPath "$PWD/DerivedData" \
+  CODE_SIGNING_ALLOWED=NO \
+  -only-testing:'DesktopPetLocalTests/liveLocalModelAnswersTwoTurnsAndPersists()'
+launchctl unsetenv DESKTOPPET_LIVE_MODEL_TESTS
+```
+
+Overrides: `DESKTOPPET_LLAMA_SERVER` (runtime path), `DESKTOPPET_LOCAL_MODEL`
+(model path). Without the environment flag the test is skipped, so the normal
+`./scripts/check-local` gate stays fast.
