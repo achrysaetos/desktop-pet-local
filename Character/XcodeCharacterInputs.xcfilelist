@@ -1,0 +1,42 @@
+$(SRCROOT)/Character/scripts/build-xcode-resources.sh
+$(SRCROOT)/Character/asset-manifest.json
+$(SRCROOT)/Character/generated/catalog-assets.sh
+$(SRCROOT)/Character/Embedded/production.html
+$(SRCROOT)/Character/Embedded/assets/character.js
+$(SRCROOT)/Character/Embedded/assets/production.css
+$(SRCROOT)/Character/public/models/female.vrm
+$(SRCROOT)/Character/public/models/male.vrm
+$(SRCROOT)/Character/public/motions-v2/Standard Idle.vrma
+$(SRCROOT)/Character/public/motions-v2/Standing Greeting.vrma
+$(SRCROOT)/Character/public/motions-v2/Quick Formal Bow.vrma
+$(SRCROOT)/Character/public/motions-v2/Thankful.vrma
+$(SRCROOT)/Character/public/motions-v2/Weight Shift.vrma
+$(SRCROOT)/Character/public/motions-v2/Neck Stretching.vrma
+$(SRCROOT)/Character/public/motions-v2/Looking Down.vrma
+$(SRCROOT)/Character/public/motions-v2/Look Around.vrma
+$(SRCROOT)/Character/public/motions-v2/Shoulder Rubbing.vrma
+$(SRCROOT)/Character/public/motions-v2/Happy.vrma
+$(SRCROOT)/Character/public/motions-v2/Looking Behind.vrma
+$(SRCROOT)/Character/public/motions-v2/Listening To Music.vrma
+$(SRCROOT)/Character/public/motions-v2/Texting.vrma
+$(SRCROOT)/Character/public/motions-v2/Bashful.vrma
+$(SRCROOT)/Character/public/motions-v2/Thinking.vrma
+$(SRCROOT)/Character/public/motions-v2/Excited.vrma
+$(SRCROOT)/Character/public/motions-v2/Acknowledging.vrma
+$(SRCROOT)/Character/public/motions-v2/Thoughtful Head Nod.vrma
+$(SRCROOT)/Character/public/motions-v2/Head Nod Yes.vrma
+$(SRCROOT)/Character/public/motions-v2/Lengthy Head Nod.vrma
+$(SRCROOT)/Character/public/motions-v2/Relieved Sigh.vrma
+$(SRCROOT)/Character/public/motions-v2/Thoughtful Head Shake.vrma
+$(SRCROOT)/Character/public/motions-v2/Shaking Head No.vrma
+$(SRCROOT)/Character/public/motions-v2/Reacting.vrma
+$(SRCROOT)/Character/public/motions-v2/Pouting.vrma
+$(SRCROOT)/Character/public/motions-v2/Fist Pump.vrma
+$(SRCROOT)/Character/public/motions-v2/Clapping.vrma
+$(SRCROOT)/Character/public/dances/female-i.vrma
+$(SRCROOT)/Character/public/dances/female-ii.vrma
+$(SRCROOT)/Character/public/dances/female-iii.vrma
+$(SRCROOT)/Character/public/dances/female-iv.vrma
+$(SRCROOT)/Character/public/dances/female-v.vrma
+$(SRCROOT)/Character/public/dances/male-i.vrma
+$(SRCROOT)/Character/public/dances/male-ii.vrma

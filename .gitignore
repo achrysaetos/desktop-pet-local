@@ -1,0 +1,11 @@
+.DS_Store
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+node_modules/
+dist/
+dist-production/
+coverage/
+.worktrees/
+.superpowers/sdd/

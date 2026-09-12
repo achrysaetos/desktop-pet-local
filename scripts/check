@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
+cd "$repo_root"
+
+node --test VoiceTests/*.test.mjs
+
+xcodebuild test \
+  -project DesktopPet.xcodeproj \
+  -scheme DesktopPet \
+  -destination 'platform=macOS' \
+  -derivedDataPath "$repo_root/DerivedData" \
+  CODE_SIGNING_ALLOWED=NO
+
+xcodebuild build \
+  -project DesktopPet.xcodeproj \
+  -scheme DesktopPet \
+  -configuration Release \
+  -derivedDataPath "$repo_root/DerivedData" \
+  CODE_SIGNING_ALLOWED=NO
+
+(
+  cd Character
+  npm run check
+)
