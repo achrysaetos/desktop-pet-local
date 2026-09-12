@@ -18,9 +18,22 @@ protocol DiskSpaceChecking: Sendable {
     func availableBytes(at url: URL) throws -> Int64
 }
 
-enum ModelInstallerError: Error, Equatable {
+enum ModelInstallerError: Error, Equatable, LocalizedError {
     case insufficientDiskSpace(required: Int64, available: Int64)
     case checksumMismatch(expected: String, actual: String)
+    case httpStatus(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case let .insufficientDiskSpace(required, available):
+            let formatter = ByteCountFormatter()
+            return "Not enough disk space: \(formatter.string(fromByteCount: required)) required, \(formatter.string(fromByteCount: available)) available."
+        case .checksumMismatch:
+            return "The downloaded model failed verification. Delete it and try again."
+        case let .httpStatus(status):
+            return "The model download failed with HTTP status \(status)."
+        }
+    }
 }
 
 @MainActor
@@ -102,7 +115,8 @@ final class ModelInstaller: ObservableObject {
                 return
             }
             phases[entry.id] = .installing
-            let digest = try hasher.sha256(ofFileAt: partial)
+            let hasher = self.hasher
+            let digest = try await Task.detached { try hasher.sha256(ofFileAt: partial) }.value
             guard digest.lowercased() == entry.sha256.lowercased() else {
                 throw ModelInstallerError.checksumMismatch(
                     expected: entry.sha256,
@@ -160,39 +174,41 @@ struct URLSessionModelDownloader: ModelDownloading {
         to destination: URL,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
-        let (bytes, response) = try await session.bytes(from: url)
+        let delegate = ModelDownloadProgressDelegate(progress: progress)
+        let (temporaryURL, response) = try await session.download(from: url, delegate: delegate)
         if let http = response as? HTTPURLResponse,
            !(200..<300).contains(http.statusCode) {
-            throw ChatEngineError.httpStatus(http.statusCode)
+            throw ModelInstallerError.httpStatus(http.statusCode)
         }
-        _ = FileManager.default.createFile(atPath: destination.path, contents: nil)
-        let handle = try FileHandle(forWritingTo: destination)
-        var written: Int64 = 0
-        var buffer = Data()
-        let expected = response.expectedContentLength
-        do {
-            for try await byte in bytes {
-                buffer.append(byte)
-                if buffer.count >= 1 << 18 {
-                    try handle.write(contentsOf: buffer)
-                    written += Int64(buffer.count)
-                    buffer.removeAll(keepingCapacity: true)
-                    if expected > 0 {
-                        progress(min(1, Double(written) / Double(expected)))
-                    }
-                }
-            }
-            if !buffer.isEmpty {
-                try handle.write(contentsOf: buffer)
-                written += Int64(buffer.count)
-            }
-            try handle.close()
-        } catch {
-            try? handle.close()
-            throw error
-        }
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.moveItem(at: temporaryURL, to: destination)
         progress(1)
     }
+}
+
+private final class ModelDownloadProgressDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let progress: @Sendable (Double) -> Void
+
+    init(progress: @escaping @Sendable (Double) -> Void) {
+        self.progress = progress
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        progress(min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {}
 }
 
 struct CryptoKitFileHasher: FileHashing {

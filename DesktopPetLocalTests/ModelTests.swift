@@ -301,6 +301,47 @@ private func entry(
 }
 
 @MainActor
+@Test func checksumMismatchKeepsPreviousInstall() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ModelStore(modelsDirectory: directory)
+    let model = entry()
+    let oldBytes = Data(repeating: 0xAB, count: 4)
+    try oldBytes.write(to: store.fileURL(for: model))
+    #expect(store.isInstalled(model))
+
+    let installer = ModelInstaller(
+        catalog: [model],
+        store: store,
+        downloader: FakeDownloader(payload: Data(repeating: 0, count: 4)),
+        hasher: FakeHasher(digest: String(repeating: "b", count: 64)),
+        diskSpace: FakeDiskSpace(available: 1_000_000_000),
+        temporaryDirectory: directory
+    )
+
+    installer.download(model)
+
+    let failed = await waitUntil {
+        if case .failed = installer.phase(for: model) { return true }
+        return false
+    }
+    #expect(failed)
+    #expect(store.isInstalled(model))
+    let installedBytes = try Data(contentsOf: store.fileURL(for: model))
+    #expect(installedBytes == oldBytes)
+    #expect(partialFiles(in: directory).isEmpty)
+}
+
+@Test func localizedErrorMessagesAreUserFacing() {
+    #expect(
+        ModelInstallerError.httpStatus(500).errorDescription
+            == "The model download failed with HTTP status 500."
+    )
+    let mismatch = ModelInstallerError.checksumMismatch(expected: "a", actual: "b")
+    #expect(!(mismatch.errorDescription ?? "").isEmpty)
+}
+
+@MainActor
 @Test func installerRejectsInsufficientDiskSpace() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
