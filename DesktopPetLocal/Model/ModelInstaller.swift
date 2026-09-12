@@ -43,6 +43,7 @@ final class ModelInstaller: ObservableObject {
     private let diskSpace: any DiskSpaceChecking
     private let temporaryDirectory: URL
     private var tasks: [String: Task<Void, Never>] = [:]
+    private var generations: [String: UInt64] = [:]
 
     init(
         catalog: [ModelCatalogEntry],
@@ -66,56 +67,79 @@ final class ModelInstaller: ObservableObject {
 
     func download(_ entry: ModelCatalogEntry) {
         guard tasks[entry.id] == nil else { return }
+        let generation = (generations[entry.id] ?? 0) &+ 1
+        generations[entry.id] = generation
         phases[entry.id] = .downloading(0)
         tasks[entry.id] = Task { [weak self] in
             guard let self else { return }
-            let partial = self.temporaryDirectory.appending(path: "\(entry.id).partial")
-            defer { self.tasks[entry.id] = nil }
-            do {
-                let available = try self.diskSpace.availableBytes(at: self.store.modelsDirectory)
-                guard available >= entry.byteCount + Self.diskSpaceMarginBytes else {
-                    throw ModelInstallerError.insufficientDiskSpace(
-                        required: entry.byteCount + Self.diskSpaceMarginBytes,
-                        available: available
-                    )
+            await self.runDownload(entry, generation: generation)
+            self.tasks[entry.id] = nil
+        }
+    }
+
+    private func runDownload(_ entry: ModelCatalogEntry, generation: UInt64) async {
+        let partial = temporaryDirectory.appending(path: "\(entry.id).\(generation).partial")
+        do {
+            let available = try diskSpace.availableBytes(at: store.modelsDirectory)
+            guard available >= entry.byteCount + Self.diskSpaceMarginBytes else {
+                throw ModelInstallerError.insufficientDiskSpace(
+                    required: entry.byteCount + Self.diskSpaceMarginBytes,
+                    available: available
+                )
+            }
+            try await downloader.download(from: entry.url, to: partial) { progress in
+                Task { @MainActor [weak self] in
+                    guard
+                        let self,
+                        self.generations[entry.id] == generation,
+                        case .downloading = self.phases[entry.id]
+                    else { return }
+                    self.phases[entry.id] = .downloading(progress)
                 }
+            }
+            guard generations[entry.id] == generation else {
                 try? FileManager.default.removeItem(at: partial)
-                try await self.downloader.download(from: entry.url, to: partial) { progress in
-                    Task { @MainActor [weak self] in
-                        self?.phases[entry.id] = .downloading(progress)
-                    }
-                }
-                self.phases[entry.id] = .installing
-                let digest = try self.hasher.sha256(ofFileAt: partial)
-                guard digest.lowercased() == entry.sha256.lowercased() else {
-                    throw ModelInstallerError.checksumMismatch(
-                        expected: entry.sha256,
-                        actual: digest
-                    )
-                }
-                let destination = self.store.fileURL(for: entry)
-                try? FileManager.default.removeItem(at: destination)
+                return
+            }
+            phases[entry.id] = .installing
+            let digest = try hasher.sha256(ofFileAt: partial)
+            guard digest.lowercased() == entry.sha256.lowercased() else {
+                throw ModelInstallerError.checksumMismatch(
+                    expected: entry.sha256,
+                    actual: digest
+                )
+            }
+            guard generations[entry.id] == generation else {
+                try? FileManager.default.removeItem(at: partial)
+                return
+            }
+            let destination = store.fileURL(for: entry)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                _ = try FileManager.default.replaceItemAt(destination, withItemAt: partial)
+            } else {
                 try FileManager.default.moveItem(at: partial, to: destination)
-                self.phases[entry.id] = .idle
-            } catch is CancellationError {
-                try? FileManager.default.removeItem(at: partial)
-                self.phases[entry.id] = .idle
-            } catch {
-                try? FileManager.default.removeItem(at: partial)
-                self.phases[entry.id] = .failed(error.localizedDescription)
+            }
+            phases[entry.id] = .idle
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: partial)
+            if generations[entry.id] == generation { phases[entry.id] = .idle }
+        } catch {
+            try? FileManager.default.removeItem(at: partial)
+            if generations[entry.id] == generation {
+                phases[entry.id] = Task.isCancelled ? .idle : .failed(error.localizedDescription)
             }
         }
     }
 
     func cancel(_ entry: ModelCatalogEntry) {
+        generations[entry.id] = (generations[entry.id] ?? 0) &+ 1
         tasks[entry.id]?.cancel()
-        tasks[entry.id] = nil
         phases[entry.id] = .idle
     }
 
     func delete(_ entry: ModelCatalogEntry) throws {
+        generations[entry.id] = (generations[entry.id] ?? 0) &+ 1
         tasks[entry.id]?.cancel()
-        tasks[entry.id] = nil
         let url = store.fileURL(for: entry)
         if FileManager.default.fileExists(atPath: url.path) {
             try FileManager.default.removeItem(at: url)

@@ -25,6 +25,119 @@ private struct FakeDiskSpace: DiskSpaceChecking {
     func availableBytes(at url: URL) throws -> Int64 { available }
 }
 
+private final class ControllableDownloader: ModelDownloading, @unchecked Sendable {
+    private let lock = NSLock()
+    private let firstPayload: Data
+    private let secondPayload: Data
+    private var calls = 0
+    private var active = 0
+    private var peakActive = 0
+    private var firstGate: CheckedContinuation<Void, Never>?
+    private var secondGate: CheckedContinuation<Void, Never>?
+    private var firstGateReleased = false
+    private var secondGateReleased = false
+
+    init(firstPayload: Data, secondPayload: Data) {
+        self.firstPayload = firstPayload
+        self.secondPayload = secondPayload
+    }
+
+    var callCount: Int {
+        lock.withLock { calls }
+    }
+
+    var activeCount: Int {
+        lock.withLock { active }
+    }
+
+    var peakConcurrency: Int {
+        lock.withLock { peakActive }
+    }
+
+    func releaseFirstGate() {
+        let continuation: CheckedContinuation<Void, Never>? = lock.withLock {
+            firstGateReleased = true
+            let continuation = firstGate
+            firstGate = nil
+            return continuation
+        }
+        continuation?.resume()
+    }
+
+    func releaseSecondGate() {
+        let continuation: CheckedContinuation<Void, Never>? = lock.withLock {
+            secondGateReleased = true
+            let continuation = secondGate
+            secondGate = nil
+            return continuation
+        }
+        continuation?.resume()
+    }
+
+    func download(
+        from url: URL,
+        to destination: URL,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws {
+        let call: Int = lock.withLock {
+            calls += 1
+            active += 1
+            peakActive = max(peakActive, active)
+            return calls
+        }
+        defer {
+            lock.withLock { active -= 1 }
+        }
+
+        if call == 1 {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let resumeNow = lock.withLock {
+                    if firstGateReleased {
+                        return true
+                    }
+                    firstGate = continuation
+                    return false
+                }
+                if resumeNow { continuation.resume() }
+            }
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let resumeNow = lock.withLock {
+                    if secondGateReleased {
+                        return true
+                    }
+                    secondGate = continuation
+                    return false
+                }
+                if resumeNow { continuation.resume() }
+            }
+            try firstPayload.write(to: destination)
+            progress(1)
+            return
+        }
+
+        try secondPayload.write(to: destination)
+        progress(1)
+    }
+}
+
+@MainActor
+private func waitUntil(
+    timeout: Duration = .seconds(3),
+    _ condition: @MainActor () -> Bool
+) async -> Bool {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+    while ContinuousClock.now < deadline {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    return condition()
+}
+
+private func partialFiles(in directory: URL) -> [String] {
+    let contents = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    return contents.filter { $0.hasSuffix(".partial") }
+}
+
 private func entry(
     sha256: String = String(repeating: "a", count: 64),
     byteCount: Int64 = 4
@@ -81,10 +194,84 @@ private func entry(
     )
 
     installer.download(model)
-    try await Task.sleep(for: .milliseconds(100))
 
+    #expect(await waitUntil { installer.phase(for: model) == .idle && store.isInstalled(model) })
     #expect(installer.phases[model.id] == .idle)
     #expect(store.isInstalled(model))
+    #expect(partialFiles(in: directory).isEmpty)
+}
+
+@MainActor
+@Test func uppercaseDigestIsAccepted() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ModelStore(modelsDirectory: directory)
+    let model = entry()
+    let installer = ModelInstaller(
+        catalog: [model],
+        store: store,
+        downloader: FakeDownloader(payload: Data(repeating: 0, count: 4)),
+        hasher: FakeHasher(digest: model.sha256.uppercased()),
+        diskSpace: FakeDiskSpace(available: 1_000_000_000),
+        temporaryDirectory: directory
+    )
+
+    installer.download(model)
+
+    #expect(await waitUntil { installer.phase(for: model) == .idle && store.isInstalled(model) })
+    #expect(store.isInstalled(model))
+    #expect(partialFiles(in: directory).isEmpty)
+}
+
+@MainActor
+@Test func cancelThenRedownloadInstallsModel() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ModelStore(modelsDirectory: directory)
+    let model = entry(byteCount: 8)
+    let downloader = ControllableDownloader(
+        firstPayload: Data(repeating: 0, count: 4),
+        secondPayload: Data(repeating: 0, count: 8)
+    )
+    let installer = ModelInstaller(
+        catalog: [model],
+        store: store,
+        downloader: downloader,
+        hasher: FakeHasher(digest: model.sha256),
+        diskSpace: FakeDiskSpace(available: 1_000_000_000),
+        temporaryDirectory: directory
+    )
+
+    installer.download(model)
+    #expect(await waitUntil { downloader.callCount == 1 })
+
+    installer.cancel(model)
+    downloader.releaseFirstGate()
+
+    var secondStarted = false
+    var releasedSecondGate = false
+    let graceDeadline = ContinuousClock.now.advanced(by: .milliseconds(150))
+    let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+    while ContinuousClock.now < deadline {
+        installer.download(model)
+        if downloader.callCount == 2 {
+            secondStarted = true
+            break
+        }
+        if !releasedSecondGate, ContinuousClock.now >= graceDeadline {
+            downloader.releaseSecondGate()
+            releasedSecondGate = true
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    downloader.releaseSecondGate()
+
+    #expect(secondStarted)
+    #expect(downloader.peakConcurrency == 1)
+    #expect(await waitUntil { downloader.activeCount == 0 })
+    #expect(await waitUntil { installer.phase(for: model) == .idle && store.isInstalled(model) })
+    #expect(store.isInstalled(model))
+    #expect(partialFiles(in: directory).isEmpty)
 }
 
 @MainActor
@@ -103,13 +290,14 @@ private func entry(
     )
 
     installer.download(model)
-    try await Task.sleep(for: .milliseconds(100))
 
-    if case .failed = installer.phases[model.id] {} else {
-        Issue.record("expected failed phase, got \(String(describing: installer.phases[model.id]))")
+    let failed = await waitUntil {
+        if case .failed = installer.phase(for: model) { return true }
+        return false
     }
+    #expect(failed)
     #expect(!store.isInstalled(model))
-    #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "\(model.id).partial").path))
+    #expect(partialFiles(in: directory).isEmpty)
 }
 
 @MainActor
@@ -128,10 +316,11 @@ private func entry(
     )
 
     installer.download(model)
-    try await Task.sleep(for: .milliseconds(100))
 
-    if case .failed = installer.phases[model.id] {} else {
-        Issue.record("expected failed phase, got \(String(describing: installer.phases[model.id]))")
+    let failed = await waitUntil {
+        if case .failed = installer.phase(for: model) { return true }
+        return false
     }
+    #expect(failed)
     #expect(!store.isInstalled(model))
 }
