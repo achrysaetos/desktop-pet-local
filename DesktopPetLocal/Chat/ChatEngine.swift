@@ -141,15 +141,9 @@ struct URLSessionChatTransport: ChatStreamingTransport {
                        !(200..<300).contains(http.statusCode) {
                         throw ChatEngineError.httpStatus(http.statusCode)
                     }
-                    var buffer = Data()
-                    for try await byte in bytes {
-                        buffer.append(byte)
-                        if buffer.count >= 4096 {
-                            continuation.yield(buffer)
-                            buffer.removeAll(keepingCapacity: true)
-                        }
+                    for try await line in bytes.lines {
+                        continuation.yield(Data((line + "\n").utf8))
                     }
-                    if !buffer.isEmpty { continuation.yield(buffer) }
                     continuation.finish()
                 } catch is CancellationError {
                     continuation.finish()

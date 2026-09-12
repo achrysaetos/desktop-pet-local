@@ -87,3 +87,56 @@ private func sampleRequest() -> ChatRequest {
     #expect(json["temperature"] as? Double == 0.7)
     #expect(json["model"] as? String == "local")
 }
+
+private final class StallingStreamURLProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        client?.urlProtocol(
+            self,
+            didReceive: HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "text/event-stream"]
+            )!,
+            cacheStoragePolicy: .notAllowed
+        )
+        client?.urlProtocol(
+            self,
+            didLoad: Data("data: {\"choices\":[{\"delta\":{\"content\":\"early\"}}]}\n\n".utf8)
+        )
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self else { return }
+            self.client?.urlProtocol(self, didLoad: Data("data: [DONE]\n\n".utf8))
+            self.client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+@Test func transportDeliversDataBeforeTheResponseCompletes() async throws {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StallingStreamURLProtocol.self]
+    let transport = URLSessionChatTransport(session: URLSession(configuration: configuration))
+
+    var request = URLRequest(url: URL(string: "https://stream.test/v1/chat/completions")!)
+    request.httpMethod = "POST"
+
+    var firstChunkAt: Date?
+    let start = Date()
+    for try await data in transport.stream(request) {
+        if firstChunkAt == nil, !data.isEmpty {
+            firstChunkAt = Date()
+        }
+    }
+    let finishedAt = Date()
+
+    let first = try #require(firstChunkAt, "transport yielded no data")
+    #expect(
+        finishedAt.timeIntervalSince(first) > 0.3,
+        "first chunk should arrive well before completion, not at the end"
+    )
+}

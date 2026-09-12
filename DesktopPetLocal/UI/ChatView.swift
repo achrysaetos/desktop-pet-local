@@ -40,7 +40,7 @@ struct ChatView: View {
     private var replies: some View {
         if let message = session.conversation.messages.last {
             ScrollView {
-                Text(message.text.isEmpty ? "…" : message.text)
+                    Text(replyDisplayText(for: message))
                     .font(.system(size: 13))
                     .foregroundStyle(message.isFailed ? .red : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,6 +86,11 @@ struct ChatView: View {
                     .lineLimit(2)
             }
         }
+    }
+
+    private func replyDisplayText(for message: ChatMessage) -> String {
+        if !message.text.isEmpty { return message.text }
+        return session.isStreaming ? "Thinking…" : "…"
     }
 
     private var trimmed: String {
