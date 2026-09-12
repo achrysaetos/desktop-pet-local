@@ -93,6 +93,7 @@ enum MenuCommand: Equatable {
     case newConversation
     case selectConversation(String)
     case deleteConversation
+    case setKeepsLatestReplyVisible(Bool)
     case selectModel(String)
     case openModelManager
     case restartServer
@@ -160,6 +161,11 @@ final class MenuController: NSObject {
         }
         chat.addItem(.separator())
         chat.addItem(item("Delete Current Conversation", .deleteConversation))
+        chat.addItem(item(
+            "Keep Latest Reply Visible",
+            .setKeepsLatestReplyVisible(!snapshot.keepsLatestReplyVisible),
+            checked: snapshot.keepsLatestReplyVisible
+        ))
         menu.addItem(submenu("Chat", chat))
 
         let model = NSMenu()

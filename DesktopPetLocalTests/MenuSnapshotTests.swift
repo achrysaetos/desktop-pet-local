@@ -47,6 +47,7 @@ private func catalogEntry(_ id: String, _ name: String) -> ModelCatalogEntry {
     #expect(snapshot.diagnostics.contains("Model: Beta"))
     #expect(snapshot.diagnostics.contains("/tmp/models"))
     #expect(snapshot.installedModelIDs == ["a"])
+    #expect(snapshot.keepsLatestReplyVisible == true)
 }
 
 @Test func snapshotCarriesCheckmarkInputs() {

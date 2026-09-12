@@ -32,7 +32,7 @@ final class CharacterController: NSObject {
     private var hostRecreationFailed = false
     private var adapter: LocalCharacterAdapter!
     private var cancellables: Set<AnyCancellable> = []
-    private var dancing = false
+    private var isDancing = false
     private var disposed = false
     private lazy var nativeFallbackView = CharacterNativeFallbackView(frame: .zero)
 
@@ -50,6 +50,7 @@ final class CharacterController: NSObject {
             && (webViewHost != nil
                 || (!hostRecreationFailed && CharacterWebViewHost.resourceURL(in: bundle) != nil))
     }
+    var dancing: Bool { isDancing }
 
     init(
         chat: ChatSession,
@@ -119,8 +120,8 @@ final class CharacterController: NSObject {
     }
 
     func setDancing(_ enabled: Bool) {
-        guard dancing != enabled else { return }
-        dancing = enabled
+        guard isDancing != enabled else { return }
+        isDancing = enabled
         refresh()
     }
 
