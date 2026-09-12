@@ -50,9 +50,10 @@ final class ChatSession: ObservableObject {
     private var serverBaseURL: URL?
     private var streamTask: Task<Void, Never>?
     private var serverObservationTask: Task<Void, Never>?
+    private var isSubmitting = false
 
     var canSend: Bool {
-        availability == .ready && streamTask == nil
+        availability == .ready && streamTask == nil && !isSubmitting
     }
 
     init(
@@ -108,15 +109,17 @@ final class ChatSession: ObservableObject {
     }
 
     func retryLast() async {
-        guard streamTask == nil else { return }
+        guard streamTask == nil, !isSubmitting else { return }
         if let last = conversation.messages.last, last.role == .assistant {
             conversation.messages.removeLast()
         }
         guard let lastUser = conversation.messages.last, lastUser.role == .user else {
+            persist()
             updatePresentation()
             return
         }
         conversation.messages.removeLast()
+        persist()
         await submit(lastUser.text)
     }
 
@@ -185,6 +188,8 @@ final class ChatSession: ObservableObject {
     }
 
     private func submit(_ text: String) async {
+        isSubmitting = true
+        defer { isSubmitting = false }
         lastError = nil
         guard let model = selectedInstalledModel() else {
             composerText = text
@@ -206,8 +211,9 @@ final class ChatSession: ObservableObject {
         serverBaseURL = baseURL
 
         let prospect = conversation.messages + [ChatMessage(role: .user, text: text)]
+        let wireMessages: [WireMessage]
         do {
-            _ = try ChatContext.wireMessages(
+            wireMessages = try ChatContext.wireMessages(
                 systemPrompt: OpenAIChatEngine.systemPrompt,
                 history: prospect,
                 contextLength: model.entry.contextLength
@@ -230,11 +236,7 @@ final class ChatSession: ObservableObject {
         let request = ChatRequest(
             baseURL: baseURL,
             model: model.entry.id,
-            messages: (try? ChatContext.wireMessages(
-                systemPrompt: OpenAIChatEngine.systemPrompt,
-                history: conversation.messages,
-                contextLength: model.entry.contextLength
-            )) ?? []
+            messages: wireMessages
         )
         streamTask = Task { [weak self] in
             guard let self else { return }
@@ -312,10 +314,10 @@ final class ChatSession: ObservableObject {
     private func observeServer() {
         serverObservationTask?.cancel()
         serverObservationTask = Task { [weak self] in
-            guard let self else { return }
-            let states = await self.server.stateStream()
+            guard let server = self?.server else { return }
+            let states = await server.stateStream()
             for await state in states {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, let self else { return }
                 self.apply(serverState: state)
             }
         }
@@ -324,6 +326,7 @@ final class ChatSession: ObservableObject {
     private func apply(serverState: LlamaServerState) {
         switch serverState {
         case .stopped:
+            serverBaseURL = nil
             if selectedModelID == nil { availability = .needsModel }
         case .starting, .stopping:
             availability = .connecting

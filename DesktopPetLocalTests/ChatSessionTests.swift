@@ -39,6 +39,57 @@ private actor ScriptedServer: ServerRunning {
     func stop() async {}
 }
 
+private final class GatedEngine: ChatEngine, @unchecked Sendable {
+    private let stream: AsyncThrowingStream<ChatEvent, Error>
+    private let continuation: AsyncThrowingStream<ChatEvent, Error>.Continuation
+
+    init() {
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: ChatEvent.self)
+        self.stream = stream
+        self.continuation = continuation
+    }
+
+    func stream(_ request: ChatRequest) -> AsyncThrowingStream<ChatEvent, Error> {
+        continuation.yield(.delta("partial"))
+        return stream
+    }
+
+    func finish() {
+        continuation.finish()
+    }
+}
+
+private final class ControllableServer: ServerRunning, @unchecked Sendable {
+    struct Unavailable: Error {}
+
+    private let stream: AsyncStream<LlamaServerState>
+    private let continuation: AsyncStream<LlamaServerState>.Continuation
+    var isAvailable = true
+
+    init() {
+        let (stream, continuation) = AsyncStream.makeStream(of: LlamaServerState.self)
+        self.stream = stream
+        self.continuation = continuation
+    }
+
+    func stateStream() -> AsyncStream<LlamaServerState> { stream }
+
+    func emit(_ state: LlamaServerState) {
+        continuation.yield(state)
+    }
+
+    func finish() {
+        continuation.finish()
+    }
+
+    func ensureRunning(model: InstalledModel) async throws -> URL {
+        guard isAvailable else { throw Unavailable() }
+        return URL(string: "http://127.0.0.1:18080")!
+    }
+
+    func stop() async {}
+}
+
 private final class InMemoryStore: ConversationStoring, @unchecked Sendable {
     var conversations: [Conversation] = []
     private(set) var saveOrder: [String] = []
@@ -79,7 +130,8 @@ private func catalogEntry(contextLength: Int = 8192) -> ModelCatalogEntry {
 
 @MainActor
 private func makeSession(
-    engine: ScriptedEngine = ScriptedEngine(),
+    engine: any ChatEngine = ScriptedEngine(),
+    server: any ServerRunning = ScriptedServer(),
     store: InMemoryStore = InMemoryStore(),
     preferences: InMemoryPreferences = InMemoryPreferences(),
     contextLength: Int = 8192
@@ -91,12 +143,23 @@ private func makeSession(
     preferences.value.selectedModelID = entry.id
     return ChatSession(
         engine: engine,
-        server: ScriptedServer(),
+        server: server,
         store: store,
         modelStore: modelStore,
         catalog: [entry],
         preferencesStore: preferences
     )
+}
+
+@MainActor
+private func waitUntil(
+    _ condition: @MainActor () -> Bool,
+    iterations: Int = 10_000
+) async {
+    for _ in 0..<iterations {
+        if condition() { return }
+        await Task.yield()
+    }
 }
 
 @MainActor
@@ -171,4 +234,105 @@ private func makeSession(
     #expect(engine.requests.last?.messages.filter { $0.role == "user" }.count == 1)
     #expect(session.conversation.messages.map(\.role) == [.user, .assistant])
     #expect(session.conversation.messages.last?.isFailed == true)
+}
+
+@MainActor
+@Test func stopFinalizesPartialWithoutDuplication() async throws {
+    let engine = GatedEngine()
+    let store = InMemoryStore()
+    let session = try makeSession(engine: engine, store: store)
+    await session.load()
+    session.composerText = "Question"
+
+    let sendTask = Task { await session.send() }
+    await waitUntil { session.conversation.messages.count == 2 }
+    #expect(session.conversation.messages.last?.text == "partial")
+
+    session.stop()
+    engine.finish()
+    await sendTask.value
+
+    #expect(session.conversation.messages.map(\.role) == [.user, .assistant])
+    #expect(session.conversation.messages.last?.text == "partial")
+    #expect(session.conversation.messages.last?.isFailed == false)
+    #expect(store.conversations.first?.messages.map(\.role) == [.user, .assistant])
+    #expect(store.conversations.first?.messages.last?.text == "partial")
+}
+
+@MainActor
+@Test func serverStateTransitionsUpdateAvailability() async throws {
+    let server = ControllableServer()
+    let session = try makeSession(server: server)
+    await session.load()
+    #expect(session.availability == .ready)
+
+    server.emit(.starting)
+    await waitUntil { session.availability == .connecting }
+    #expect(session.availability == .connecting)
+
+    let baseURL = URL(string: "http://127.0.0.1:19090")!
+    server.emit(.ready(baseURL: baseURL, contextLength: 4096))
+    await waitUntil { session.availability == .ready }
+    #expect(session.availability == .ready)
+
+    server.emit(.failed("boom"))
+    await waitUntil { session.availability == .failed("boom") }
+    #expect(session.availability == .failed("boom"))
+    #expect(session.lastError == "boom")
+    server.finish()
+}
+
+@MainActor
+@Test func retryPersistsRemovalWhenResendCannotStart() async throws {
+    struct EngineFailure: Error {}
+    let engine = ScriptedEngine(events: [.delta("bad")], failure: EngineFailure())
+    let server = ControllableServer()
+    let store = InMemoryStore()
+    let session = try makeSession(engine: engine, server: server, store: store)
+    await session.load()
+    session.composerText = "Question"
+    await session.send()
+    #expect(session.conversation.messages.count == 2)
+
+    server.isAvailable = false
+    server.emit(.failed("offline"))
+    await waitUntil { session.availability == .failed("offline") }
+
+    await session.retryLast()
+
+    #expect(session.composerText == "Question")
+    #expect(session.conversation.messages.isEmpty)
+    #expect(store.conversations.allSatisfy { $0.messages.isEmpty })
+    server.finish()
+}
+
+@MainActor
+@Test func sessionDeallocatesWhileServerStateStreamIsOpen() async throws {
+    let server = ControllableServer()
+    var session: ChatSession? = try makeSession(server: server)
+    weak var weakSession = session
+    await session?.load()
+    for _ in 0..<10 { await Task.yield() }
+
+    session = nil
+    for _ in 0..<100 where weakSession != nil { await Task.yield() }
+
+    #expect(weakSession == nil)
+    server.finish()
+}
+
+@MainActor
+@Test func preferencesStoreRemovesNilKeysAndDefaultsKeepReplyVisibleTrue() throws {
+    let suiteName = "DesktopPetLocalTests.AppPreferences.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    let store = UserDefaultsAppPreferencesStore(defaults: defaults)
+    store.save(AppPreferences())
+
+    #expect(defaults.object(forKey: "local.selectedModelID") == nil)
+    #expect(defaults.object(forKey: "local.selectedConversationID") == nil)
+
+    let freshStore = UserDefaultsAppPreferencesStore(defaults: defaults)
+    #expect(freshStore.load().keepsLatestReplyVisible == true)
 }
