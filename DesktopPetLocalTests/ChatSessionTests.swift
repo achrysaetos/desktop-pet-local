@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import DesktopPetLocal
@@ -5,6 +6,31 @@ import Testing
 private final class ScriptedEngine: ChatEngine, @unchecked Sendable {
     private let events: [ChatEvent]
     private let failure: (any Error)?
+    private(set) var requests: [ChatRequest] = []
+
+    init(events: [ChatEvent] = [.completed], failure: (any Error)? = nil) {
+        self.events = events
+        self.failure = failure
+    }
+
+    func stream(_ request: ChatRequest) -> AsyncThrowingStream<ChatEvent, Error> {
+        requests.append(request)
+        let events = events
+        let failure = failure
+        return AsyncThrowingStream { continuation in
+            for event in events { continuation.yield(event) }
+            if let failure {
+                continuation.finish(throwing: failure)
+            } else {
+                continuation.finish()
+            }
+        }
+    }
+}
+
+private final class MutableScriptEngine: ChatEngine, @unchecked Sendable {
+    var events: [ChatEvent]
+    var failure: (any Error)?
     private(set) var requests: [ChatRequest] = []
 
     init(events: [ChatEvent] = [.completed], failure: (any Error)? = nil) {
@@ -198,6 +224,73 @@ private func waitUntil(
     #expect(session.conversation.messages.last?.text == "partial")
     #expect(session.availability == .ready)
     #expect(session.lastError != nil)
+}
+
+@MainActor
+@Test func streamFailurePresentsFailedPhase() async throws {
+    struct EngineFailure: Error {}
+    let engine = ScriptedEngine(events: [.delta("partial")], failure: EngineFailure())
+    let session = try makeSession(engine: engine)
+    await session.load()
+    session.composerText = "Hi"
+
+    await session.send()
+
+    #expect(session.presentation.phase == .failed)
+    #expect(session.conversation.messages.last?.isFailed == true)
+    #expect(session.availability == .ready)
+    #expect(session.canSend)
+}
+
+@MainActor
+@Test func retryAfterFailureReturnsToWorkingThenReady() async throws {
+    struct EngineFailure: Error {}
+    let engine = MutableScriptEngine(events: [.delta("partial")], failure: EngineFailure())
+    let session = try makeSession(engine: engine)
+    await session.load()
+
+    var phases: [LocalChatPresentation.Phase] = []
+    let cancellable = session.$presentation.sink { phases.append($0.phase) }
+    session.composerText = "Question"
+
+    await session.send()
+    #expect(session.presentation.phase == .failed)
+
+    engine.events = [.delta("good"), .completed]
+    engine.failure = nil
+    await session.retryLast()
+    withExtendedLifetime(cancellable) {}
+
+    #expect(phases.contains(.working))
+    #expect(session.presentation.phase == .ready)
+    #expect(session.conversation.messages.last?.text == "good")
+    #expect(session.conversation.messages.last?.isFailed == false)
+    #expect(engine.requests.count == 2)
+}
+
+@MainActor
+@Test func failedTurnEmitsTurnFailedEvent() async throws {
+    struct EngineFailure: Error {}
+    let engine = ScriptedEngine(events: [.delta("partial")], failure: EngineFailure())
+    let session = try makeSession(engine: engine)
+    await session.load()
+
+    var events: [CharacterEventKind] = []
+    let adapter = LocalCharacterAdapter(
+        onSnapshot: { _ in },
+        onEvent: { events.append($0.kind) }
+    )
+    adapter.hydrate(presentation: session.presentation, configuration: .default)
+    let cancellable = session.$presentation.sink { presentation in
+        adapter.update(presentation: presentation, configuration: .default)
+    }
+
+    session.composerText = "Hi"
+    await session.send()
+    withExtendedLifetime(cancellable) {}
+
+    #expect(session.presentation.phase == .failed)
+    #expect(events == [.turnFailed])
 }
 
 @MainActor

@@ -69,6 +69,12 @@ struct ChatView: View {
                 if session.presentation.phase == .working || session.presentation.phase == .streaming {
                     Button("Stop") { session.stop() }
                 } else {
+                    if session.conversation.messages.last?.isFailed == true
+                        || session.lastError != nil {
+                        Button("Retry") {
+                            Task { await session.retryLast() }
+                        }
+                    }
                     Button("Send", action: send)
                         .disabled(!session.canSend || trimmed.isEmpty)
                 }

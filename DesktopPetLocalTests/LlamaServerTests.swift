@@ -242,6 +242,16 @@ private func configuration(executable: URL, pidFile: URL) -> LlamaServer.Configu
     )
 }
 
+@Test func serverErrorsExposeLocalizedMessages() {
+    let missing: any Error = LlamaServerError.executableMissing
+    #expect(
+        missing.localizedDescription
+            == "llama-server is missing. Run ./scripts/fetch-llama.sh"
+    )
+    let launchFailure: any Error = LlamaServerError.launchFailed("boom")
+    #expect(launchFailure.localizedDescription == "boom")
+}
+
 @Test func argumentsIncludeModelPortContextAndGpuLayers() {
     let configuration = LlamaServerConfiguration(
         executableURL: URL(fileURLWithPath: "/tmp/llama-server"),

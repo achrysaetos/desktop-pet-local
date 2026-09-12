@@ -151,6 +151,30 @@ final class ModelInstaller: ObservableObject {
         phases[entry.id] = .idle
     }
 
+    func cancelAll() {
+        let activeIDs = Array(tasks.keys)
+        for id in activeIDs {
+            generations[id] = (generations[id] ?? 0) &+ 1
+            tasks[id]?.cancel()
+            phases[id] = .idle
+        }
+        let contents = (try? FileManager.default.contentsOfDirectory(
+            at: temporaryDirectory,
+            includingPropertiesForKeys: nil
+        )) ?? []
+        for id in activeIDs {
+            let prefix = "\(id)."
+            let suffix = ".partial"
+            for url in contents {
+                let name = url.lastPathComponent
+                guard name.hasPrefix(prefix), name.hasSuffix(suffix) else { continue }
+                let generation = name.dropFirst(prefix.count).dropLast(suffix.count)
+                guard UInt64(generation) != nil else { continue }
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
     func delete(_ entry: ModelCatalogEntry) throws {
         generations[entry.id] = (generations[entry.id] ?? 0) &+ 1
         tasks[entry.id]?.cancel()

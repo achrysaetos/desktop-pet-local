@@ -96,6 +96,7 @@ final class LocalPetAppDelegate: NSObject, NSApplicationDelegate {
         isTerminating = true
         Task {
             await session?.shutdown()
+            modelInstaller?.cancelAll()
             characterController?.dispose()
             chatPanelController?.dispose()
             modelManagerController?.dispose()

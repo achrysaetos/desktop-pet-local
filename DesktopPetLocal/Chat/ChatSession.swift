@@ -51,6 +51,7 @@ final class ChatSession: ObservableObject {
     private var streamTask: Task<Void, Never>?
     private var serverObservationTask: Task<Void, Never>?
     private var isSubmitting = false
+    private var lastTurnFailed = false
 
     var canSend: Bool {
         availability == .ready && streamTask == nil && !isSubmitting
@@ -184,6 +185,7 @@ final class ChatSession: ObservableObject {
 
     func clearError() {
         lastError = nil
+        lastTurnFailed = false
         updatePresentation()
     }
 
@@ -219,6 +221,7 @@ final class ChatSession: ObservableObject {
         isSubmitting = true
         defer { isSubmitting = false }
         lastError = nil
+        lastTurnFailed = false
         guard let model = selectedInstalledModel() else {
             composerText = text
             lastError = "The model server is not ready."
@@ -306,6 +309,7 @@ final class ChatSession: ObservableObject {
                 finalizeAssistant(id: assistantID, failed: true)
             }
             lastError = error.localizedDescription
+            lastTurnFailed = true
         }
         conversation.updatedAt = Date()
         persist()
@@ -382,6 +386,7 @@ final class ChatSession: ObservableObject {
             serverBaseURL = try await server.ensureRunning(model: model)
             availability = .ready
         } catch {
+            if case .failed = availability { return }
             availability = .failed(error.localizedDescription)
             lastError = error.localizedDescription
         }
@@ -412,7 +417,7 @@ final class ChatSession: ObservableObject {
             switch availability {
             case .needsModel: phase = .needsModel
             case .connecting: phase = .connecting
-            case .ready: phase = .ready
+            case .ready: phase = lastTurnFailed ? .failed : .ready
             case .failed: phase = .failed
             }
         }

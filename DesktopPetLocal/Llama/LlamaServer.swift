@@ -9,9 +9,18 @@ enum LlamaServerState: Equatable, Sendable {
     case failed(String)
 }
 
-enum LlamaServerError: Error, Equatable {
+enum LlamaServerError: Error, Equatable, LocalizedError {
     case executableMissing
     case launchFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .executableMissing:
+            return "llama-server is missing. Run ./scripts/fetch-llama.sh"
+        case let .launchFailed(message):
+            return message
+        }
+    }
 }
 
 protocol ServerRunning: Sendable {
@@ -263,6 +272,9 @@ actor LlamaServer: ServerRunning {
             while process.isRunning, ContinuousClock.now < killDeadline {
                 try? await Task.sleep(for: .milliseconds(50))
             }
+        }
+        if process.isRunning {
+            return
         }
         _ = await process.waitForExit()
     }

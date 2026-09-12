@@ -197,7 +197,7 @@ final class CharacterController: NSObject {
         )
         adapter.hydrate(
             presentation: chat.presentation,
-            configuration: snapshotConfiguration()
+            configuration: snapshotConfiguration(phase: chat.presentation.phase)
         )
         chat.$presentation
             .dropFirst()
@@ -205,7 +205,7 @@ final class CharacterController: NSObject {
                 guard let self, !self.disposed else { return }
                 self.adapter.update(
                     presentation: presentation,
-                    configuration: self.snapshotConfiguration()
+                    configuration: self.snapshotConfiguration(phase: presentation.phase)
                 )
             }
             .store(in: &cancellables)
@@ -214,12 +214,12 @@ final class CharacterController: NSObject {
         notifyFrameChanged()
     }
 
-    private func snapshotConfiguration() -> LocalCharacterConfiguration {
+    private func snapshotConfiguration(phase: LocalChatPresentation.Phase) -> LocalCharacterConfiguration {
         LocalCharacterConfiguration(
             reducedMotion: effectiveReducedMotion,
             renderPolicy: LocalCharacterRenderPolicy.resolve(
                 pausedAnimations: preferences.pausedAnimations,
-                phase: chat.presentation.phase
+                phase: phase
             ),
             avatar: preferences.avatar,
             scale: preferences.scale,
@@ -230,7 +230,7 @@ final class CharacterController: NSObject {
     private func refresh() {
         adapter.update(
             presentation: chat.presentation,
-            configuration: snapshotConfiguration()
+            configuration: snapshotConfiguration(phase: chat.presentation.phase)
         )
     }
 
@@ -383,7 +383,7 @@ extension CharacterController: CharacterWebViewHostDelegate {
         guard host === webViewHost, case .ready = message else { return }
         adapter.runtimeBecameReady(
             presentation: chat.presentation,
-            configuration: snapshotConfiguration()
+            configuration: snapshotConfiguration(phase: chat.presentation.phase)
         )
     }
 }

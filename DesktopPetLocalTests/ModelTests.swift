@@ -120,6 +120,44 @@ private final class ControllableDownloader: ModelDownloading, @unchecked Sendabl
     }
 }
 
+private final class BlockingDownloader: ModelDownloading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var started = false
+    private var released = false
+    private var gate: CheckedContinuation<Void, Never>?
+
+    var hasStarted: Bool {
+        lock.withLock { started }
+    }
+
+    func release() {
+        let continuation: CheckedContinuation<Void, Never>? = lock.withLock {
+            released = true
+            let continuation = gate
+            gate = nil
+            return continuation
+        }
+        continuation?.resume()
+    }
+
+    func download(
+        from url: URL,
+        to destination: URL,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws {
+        try Data(repeating: 0, count: 4).write(to: destination)
+        lock.withLock { started = true }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let resumeNow = lock.withLock {
+                if released { return true }
+                gate = continuation
+                return false
+            }
+            if resumeNow { continuation.resume() }
+        }
+    }
+}
+
 @MainActor
 private func waitUntil(
     timeout: Duration = .seconds(3),
@@ -364,4 +402,30 @@ private func entry(
     }
     #expect(failed)
     #expect(!store.isInstalled(model))
+}
+
+@MainActor
+@Test func cancelAllRemovesPartialsAndResetsPhases() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ModelStore(modelsDirectory: directory)
+    let model = entry()
+    let downloader = BlockingDownloader()
+    let installer = ModelInstaller(
+        catalog: [model],
+        store: store,
+        downloader: downloader,
+        hasher: FakeHasher(digest: model.sha256),
+        diskSpace: FakeDiskSpace(available: 1_000_000_000),
+        temporaryDirectory: directory
+    )
+
+    installer.download(model)
+    #expect(await waitUntil { downloader.hasStarted && !partialFiles(in: directory).isEmpty })
+
+    installer.cancelAll()
+
+    #expect(partialFiles(in: directory).isEmpty)
+    #expect(installer.phase(for: model) == .idle)
+    downloader.release()
 }
