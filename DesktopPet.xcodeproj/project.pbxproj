@@ -9,6 +9,14 @@
 /* Begin PBXBuildFile section */
 		F00000000000000000000050 /* voice.html in Copy Voice Resource */ = {isa = PBXBuildFile; fileRef = F00000000000000000000051 /* voice.html */; };
 		F00000000000000000000054 /* voice-runtime.mjs in Copy Voice Resource */ = {isa = PBXBuildFile; fileRef = F00000000000000000000055 /* voice-runtime.mjs */; };
+		F10000000000000000000061 /* CharacterProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000051 /* CharacterProtocol.swift */; };
+		F10000000000000000000062 /* CharacterCommandQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000052 /* CharacterCommandQueue.swift */; };
+		F10000000000000000000063 /* CharacterWebViewHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000053 /* CharacterWebViewHost.swift */; };
+		F10000000000000000000064 /* CharacterRecoveryStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000054 /* CharacterRecoveryStateMachine.swift */; };
+		F10000000000000000000065 /* CharacterRuntimeAssetScheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000055 /* CharacterRuntimeAssetScheme.swift */; };
+		F10000000000000000000066 /* CharacterInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000056 /* CharacterInteraction.swift */; };
+		F10000000000000000000067 /* CharacterPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000057 /* CharacterPlacement.swift */; };
+		F10000000000000000000068 /* CharacterPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000058 /* CharacterPreferences.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -19,6 +27,13 @@
 			remoteGlobalIDString = F00000000000000000000010;
 			remoteInfo = DesktopPet;
 		};
+		F10000000000000000000021 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F10000000000000000000010;
+			remoteInfo = DesktopPetLocal;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +41,16 @@
 		F00000000000000000000003 /* DesktopPetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DesktopPetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000051 /* voice.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = VoiceResources/Voice/voice.html; sourceTree = SOURCE_ROOT; };
 		F00000000000000000000055 /* voice-runtime.mjs */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = VoiceResources/Voice/voice-runtime.mjs; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000002 /* DesktopPetLocal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DesktopPetLocal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000003 /* DesktopPetLocalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DesktopPetLocalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000051 /* CharacterProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterProtocol.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000052 /* CharacterCommandQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterCommandQueue.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000053 /* CharacterWebViewHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterWebViewHost.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000054 /* CharacterRecoveryStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterRecoveryStateMachine.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000055 /* CharacterRuntimeAssetScheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterRuntimeAssetScheme.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000056 /* CharacterInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterInteraction.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000057 /* CharacterPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterPlacement.swift; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000058 /* CharacterPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPet/Character/CharacterPreferences.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -54,6 +79,16 @@
 			path = DesktopPetTests;
 			sourceTree = "<group>";
 		};
+		F10000000000000000000004 /* DesktopPetLocal */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DesktopPetLocal;
+			sourceTree = "<group>";
+		};
+		F10000000000000000000005 /* DesktopPetLocalTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DesktopPetLocalTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -71,6 +106,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F10000000000000000000011 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F10000000000000000000014 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,6 +118,8 @@
 				F00000000000000000000005 /* DesktopPetTests */,
 				F00000000000000000000051 /* voice.html */,
 				F00000000000000000000055 /* voice-runtime.mjs */,
+				F10000000000000000000004 /* DesktopPetLocal */,
+				F10000000000000000000005 /* DesktopPetLocalTests */,
 				F00000000000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +129,8 @@
 			children = (
 				F00000000000000000000002 /* DesktopPet.app */,
 				F00000000000000000000003 /* DesktopPetTests.xctest */,
+				F10000000000000000000002 /* DesktopPetLocal.app */,
+				F10000000000000000000003 /* DesktopPetLocalTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -144,6 +185,53 @@
 			productReference = F00000000000000000000003 /* DesktopPetTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		F10000000000000000000010 /* DesktopPetLocal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000031 /* Build configuration list for PBXNativeTarget "DesktopPetLocal" */;
+			buildPhases = (
+				F10000000000000000000012 /* Sources */,
+				F10000000000000000000011 /* Frameworks */,
+				F10000000000000000000013 /* Resources */,
+				F10000000000000000000017 /* Copy Llama Runtime */,
+				F10000000000000000000018 /* Build Character Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F10000000000000000000004 /* DesktopPetLocal */,
+			);
+			name = DesktopPetLocal;
+			packageProductDependencies = (
+			);
+			productName = DesktopPetLocal;
+			productReference = F10000000000000000000002 /* DesktopPetLocal.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F10000000000000000000020 /* DesktopPetLocalTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000032 /* Build configuration list for PBXNativeTarget "DesktopPetLocalTests" */;
+			buildPhases = (
+				F10000000000000000000015 /* Sources */,
+				F10000000000000000000014 /* Frameworks */,
+				F10000000000000000000016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F10000000000000000000022 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F10000000000000000000005 /* DesktopPetLocalTests */,
+			);
+			name = DesktopPetLocalTests;
+			packageProductDependencies = (
+			);
+			productName = DesktopPetLocalTests;
+			productReference = F10000000000000000000003 /* DesktopPetLocalTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -160,6 +248,13 @@
 					F00000000000000000000020 = {
 						CreatedOnToolsVersion = 26.6;
 						TestTargetID = F00000000000000000000010;
+					};
+					F10000000000000000000010 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					F10000000000000000000020 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = F10000000000000000000010;
 					};
 				};
 			};
@@ -179,6 +274,8 @@
 			targets = (
 				F00000000000000000000010 /* DesktopPet */,
 				F00000000000000000000020 /* DesktopPetTests */,
+				F10000000000000000000010 /* DesktopPetLocal */,
+				F10000000000000000000020 /* DesktopPetLocalTests */,
 			);
 		};
 /* End PBXProject section */
@@ -186,10 +283,54 @@
 /* Begin PBXResourcesBuildPhase section */
 		F00000000000000000000013 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		F00000000000000000000016 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F10000000000000000000013 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F10000000000000000000016 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		F00000000000000000000017 /* Build Character Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 0;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"$(SRCROOT)/Character/XcodeCharacterInputs.xcfilelist",
+			);
+			inputPaths = (
+			);
+			name = "Build Character Resources";
+			outputFileListPaths = (
+				"$(SRCROOT)/Character/XcodeCharacterOutputs.xcfilelist",
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"${SRCROOT}/Character/scripts/build-xcode-resources.sh\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Character\"\n";
+			showEnvVarsInLog = 0;
+		};
+		F10000000000000000000017 /* Copy Llama Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Llama Runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "set -eu\nsrc=\"${SRCROOT}/Vendor/llama\"\ndst=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Llama\"\nif [ ! -x \"$src/llama-server\" ]; then\n  echo \"error: llama runtime missing. Run: ./scripts/fetch-llama.sh\" >&2\n  exit 1\nfi\nrm -rf \"$dst\"\nmkdir -p \"$dst\"\ncp -R \"$src/.\" \"$dst/\"\n";
+			showEnvVarsInLog = 0;
+		};
+		F10000000000000000000018 /* Build Character Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 0;
 			buildActionMask = 2147483647;
@@ -216,10 +357,27 @@
 /* Begin PBXSourcesBuildPhase section */
 		F00000000000000000000012 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		F00000000000000000000015 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F10000000000000000000012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000000000000000000061 /* CharacterProtocol.swift in Sources */,
+				F10000000000000000000062 /* CharacterCommandQueue.swift in Sources */,
+				F10000000000000000000063 /* CharacterWebViewHost.swift in Sources */,
+				F10000000000000000000064 /* CharacterRecoveryStateMachine.swift in Sources */,
+				F10000000000000000000065 /* CharacterRuntimeAssetScheme.swift in Sources */,
+				F10000000000000000000066 /* CharacterInteraction.swift in Sources */,
+				F10000000000000000000067 /* CharacterPlacement.swift in Sources */,
+				F10000000000000000000068 /* CharacterPreferences.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F10000000000000000000015 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		F00000000000000000000022 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = F00000000000000000000010 /* DesktopPet */; targetProxy = F00000000000000000000021 /* PBXContainerItemProxy */; };
+		F10000000000000000000022 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = F10000000000000000000010 /* DesktopPetLocal */; targetProxy = F10000000000000000000021 /* PBXContainerItemProxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -229,12 +387,18 @@
 		F00000000000000000000043 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; CURRENT_PROJECT_VERSION = 1; ENABLE_APP_SANDBOX = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools"; INFOPLIST_KEY_LSUIElement = YES; INFOPLIST_KEY_NSMicrophoneUsageDescription = "Desktop Pet uses your microphone only during a Live Voice session you start."; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPet; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Release; };
 		F00000000000000000000044 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetTests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DesktopPet.app/Contents/MacOS/DesktopPet"; }; name = Debug; };
 		F00000000000000000000045 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetTests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DesktopPet.app/Contents/MacOS/DesktopPet"; }; name = Release; };
+		F10000000000000000000042 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; CURRENT_PROJECT_VERSION = 1; ENABLE_APP_SANDBOX = NO; ENABLE_USER_SCRIPT_SANDBOXING = NO; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools"; INFOPLIST_KEY_LSUIElement = YES; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetLocal; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Debug; };
+		F10000000000000000000043 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; CURRENT_PROJECT_VERSION = 1; ENABLE_APP_SANDBOX = NO; ENABLE_USER_SCRIPT_SANDBOXING = NO; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools"; INFOPLIST_KEY_LSUIElement = YES; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetLocal; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Release; };
+		F10000000000000000000044 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetLocalTests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DesktopPetLocal.app/Contents/MacOS/DesktopPetLocal"; }; name = Debug; };
+		F10000000000000000000045 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.lecktang.DesktopPetLocalTests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 6.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DesktopPetLocal.app/Contents/MacOS/DesktopPetLocal"; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
 		F00000000000000000000030 /* Build configuration list for PBXProject "DesktopPet" */ = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000040 /* Debug */, F00000000000000000000041 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		F00000000000000000000031 /* Build configuration list for PBXNativeTarget "DesktopPet" */ = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000042 /* Debug */, F00000000000000000000043 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		F00000000000000000000032 /* Build configuration list for PBXNativeTarget "DesktopPetTests" */ = {isa = XCConfigurationList; buildConfigurations = (F00000000000000000000044 /* Debug */, F00000000000000000000045 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F10000000000000000000031 /* Build configuration list for PBXNativeTarget "DesktopPetLocal" */ = {isa = XCConfigurationList; buildConfigurations = (F10000000000000000000042 /* Debug */, F10000000000000000000043 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F10000000000000000000032 /* Build configuration list for PBXNativeTarget "DesktopPetLocalTests" */ = {isa = XCConfigurationList; buildConfigurations = (F10000000000000000000044 /* Debug */, F10000000000000000000045 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = F00000000000000000000001 /* Project object */;
