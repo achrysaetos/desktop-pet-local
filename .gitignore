@@ -9,3 +9,4 @@ dist-production/
 coverage/
 .worktrees/
 .superpowers/sdd/
+Vendor/
