@@ -183,3 +183,12 @@ Vendor/llama/llama-server -m /tmp/qwen2.5-0.5b-q4.gguf \
 curl -s http://127.0.0.1:18080/health
 curl -s http://127.0.0.1:18080/props
 ```
+
+## Update 2026-09-11: qwen3.5 support
+
+The runtime pin moved to `b10919` so the `qwen35` architecture loads. Ollama's
+qwen3.5 GGUF dialect still differs from upstream in metadata and tensor naming;
+`scripts/import-qwen35-ollama.py` converts it in place. See
+`docs/qwen35-ollama-import.md`. The bundled `qwen3.5-abliterated-4b` catalog
+entry is a local (`isLocal: true`) model produced by that script; it loads and
+streams on `b10919`, and replies strip a leading ` thinking` reasoning block.

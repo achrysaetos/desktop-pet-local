@@ -2,7 +2,7 @@
 set -eu
 
 repo_root=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
-version="${LLAMA_VERSION:-b10636}"
+version="${LLAMA_VERSION:-b10919}"
 url="https://github.com/ggml-org/llama.cpp/releases/download/${version}/llama-${version}-bin-macos-arm64.tar.gz"
 sha_file="$repo_root/scripts/llama-release.sha256"
 vendor="$repo_root/Vendor/llama"
