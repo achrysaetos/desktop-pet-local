@@ -207,7 +207,9 @@ actor LlamaServer: ServerRunning {
                         try await Task.sleep(for: configuration.pollInterval)
                     } catch {
                         await terminateWithGrace(launched)
-                        cleanUpIfCurrent(launched)
+                        if cleanUpIfCurrent(launched) {
+                            setState(.failed("Llama server start was cancelled."))
+                        }
                         throw error
                     }
                 }
@@ -275,11 +277,13 @@ actor LlamaServer: ServerRunning {
         throw LlamaServerError.launchFailed("Superseded by a newer server operation.")
     }
 
-    private func cleanUpIfCurrent(_ launched: any LaunchedProcess) {
-        guard process === launched else { return }
+    @discardableResult
+    private func cleanUpIfCurrent(_ launched: any LaunchedProcess) -> Bool {
+        guard process === launched else { return false }
         process = nil
         currentModelID = nil
         pidFile.remove()
+        return true
     }
 
     private func observe(_ lines: AsyncStream<String>) {

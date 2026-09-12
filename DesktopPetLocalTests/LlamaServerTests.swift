@@ -427,6 +427,9 @@ private func configuration(executable: URL, pidFile: URL) -> LlamaServer.Configu
     #expect(clock.now - start < .seconds(3))
     #expect(!process.isRunning)
     #expect(!FileManager.default.fileExists(atPath: pidFile.path))
+    var finalState: LlamaServerState?
+    for await state in await server.stateStream() { finalState = state; break }
+    #expect(finalState == .failed("Llama server start was cancelled."))
 }
 
 @Test func stopWhileStartingSupersedesEnsureRunning() async throws {
